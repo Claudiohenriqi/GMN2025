@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, height=device-height, initial-scale=1.0, user-scalable=no" />
+  <title>Roleta de Cartas – Tablet</title>
+
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: #f2f2f2;
+      font-family: Arial, sans-serif;
+      touch-action: pan-y;
+    }
+
+    .container {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+      padding-top: 40px;
+      padding-bottom: 40px;
+    }
+
+    .arrow {
+      position: absolute;
+      top: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+    }
+
+    .arrow-shape {
+      width: 0;
+      height: 0;
+      border-left: 24px solid transparent;
+      border-right: 24px solid transparent;
+      border-top: 40px solid #e53935;
+      filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+    }
+
+    .carousel-wrapper {
+      width: 100%;
+      padding: 120px 0 140px; /* espaço para seta e zoom */
+      overflow: visible;
+    }
+
+    .carousel {
+      display: flex;
+      gap: 40px;
+      will-change: transform;
+      align-items: center;
+      overflow: visible;
+    }
+
+    .card {
+      perspective: 1200px;
+
+      width: min(420px, 23vw);
+      aspect-ratio: 2 / 3;
+      border-radius: 16px;
+      background: transparent; /* remove borda branca */
+      box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+      flex-shrink: 0;
+      position: relative;
+      overflow: visible;
+      transform-style: preserve-3d;
+      padding: 0; /* remove moldura branca */
+      transition: box-shadow 0.25s ease, transform 0.4s ease;
+    }
+
+    .card.winner {
+      transform: scale(1.12) translateY(-8px);
+      z-index: 20;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+    }
+
+    .card-inner {
+      position: absolute;
+      inset: 0; /* ocupa toda a carta */
+      width: 100%;
+      height: 100%;
+      transform-style: preserve-3d;
+      transition: transform 1s ease;
+    }
+
+    .card.revealed .card-inner {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 16px; /* igual à carta */
+      overflow: hidden;
+      transform-style: preserve-3d;
+      background: #000; /* elimina frame branco no flip */
+    }
+
+    .card-front img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transform: translateZ(2px); /* evita z-fighting */
+    }
+
+    .card-back {
+      border-radius: 16px;
+      background: #000;
+      color: #fff;
+      transform: rotateY(180deg) translateZ(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 120px;
+      flex-direction: column;
+    }
+
+    #btnReset {
+      position: absolute;
+      bottom: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 14px 28px;
+      font-size: 20px;
+      border: none;
+      border-radius: 999px;
+      background: #e53935;
+      color: #fff;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.3s ease, transform 0.3s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,0.25);
+    }
+
+    #btnReset.show {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) scale(1.05);
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <div class="arrow"><div class="arrow-shape"></div></div>
+
+  <div class="carousel-wrapper">
+    <div class="carousel" id="carousel"></div>
+  </div>
+
+  <button id="btnReset">Girar novamente</button>
+</div>
+
+<script>
+  const TOTAL_CARTAS = 44;
+  const COPIAS = 9;
+  const IMAGEM_CAPA = "https://i.imgur.com/7oydtyW.jpeg";
+  const EMOJIS = ["🎄","🎁","⭐","🎅","❄️","🦌","🔔","🍪","☃️","✨","🎶","🕯️"];
+
+  const carousel = document.getElementById('carousel');
+  const btnReset = document.getElementById('btnReset');
+
+  function emojiAleatorio() {
+    return EMOJIS[Math.floor(Math.random() * EMOJIS.length)];
+  }
+
+  for (let c = 0; c < COPIAS; c++) {
+    for (let i = 0; i < TOTAL_CARTAS; i++) {
+      const card = document.createElement('div');
+      card.className = 'card';
+
+      const inner = document.createElement('div');
+      inner.className = 'card-inner';
+
+      const front = document.createElement('div');
+      front.className = 'card-face card-front';
+      front.innerHTML = `<img src="${IMAGEM_CAPA}">`;
+
+      const back = document.createElement('div');
+      back.className = 'card-face card-back';
+      back.innerHTML = `🎄<div style="font-size:80px">${emojiAleatorio()} ${emojiAleatorio()} ${emojiAleatorio()}</div>`;
+
+      inner.appendChild(front);
+      inner.appendChild(back);
+      card.appendChild(inner);
+      carousel.appendChild(card);
+    }
+  }
+
+  const cards = Array.from(document.querySelectorAll('.card'));
+
+  function getCardWidth() {
+    return cards[0].getBoundingClientRect().width + 40;
+  }
+
+  let cardWidth = getCardWidth();
+  let baseX = -(TOTAL_CARTAS * cardWidth * Math.floor(COPIAS / 2));
+  let currentX = baseX;
+  let startX = 0;
+  let isDragging = false;
+  let isAnimating = false;
+
+  function atualizarTransform() {
+    carousel.style.transform = `translate3d(${currentX}px,0,0)`;
+  }
+
+  window.addEventListener('resize', () => {
+    cardWidth = getCardWidth();
+    atualizarTransform();
+  });
+
+  atualizarTransform();
+
+  function resetRoleta() {
+    btnReset.classList.remove('show');
+    cards.forEach(c => c.classList.remove('winner','revealed'));
+  }
+
+  btnReset.addEventListener('click', () => {
+    if (isAnimating) return;
+    resetRoleta();
+  });
+
+  function onStart(e) {
+    if (isAnimating) return;
+    cards.forEach(c => c.classList.remove('winner','revealed'));
+    isDragging = true;
+    startX = e.touches ? e.touches[0].clientX : e.clientX;
+  }
+
+  function onMove(e) {
+    if (!isDragging || isAnimating) return;
+    const x = e.touches ? e.touches[0].clientX : e.clientX;
+    currentX += x - startX;
+    startX = x;
+    atualizarTransform();
+  }
+
+  function onEnd() {
+    if (!isDragging || isAnimating) return;
+    isDragging = false;
+    isAnimating = true;
+
+    const center = window.innerWidth / 2;
+
+    let winnerIndex = 0;
+    let menorDist = Infinity;
+
+    cards.forEach((card, i) => {
+      const rect = card.getBoundingClientRect();
+      const cardCenter = rect.left + rect.width / 2;
+      const dist = Math.abs(center - cardCenter);
+      if (dist < menorDist) {
+        menorDist = dist;
+        winnerIndex = i;
+      }
+    });
+
+    const voltas = 3;
+    const deslocamento = voltas * TOTAL_CARTAS * cardWidth;
+
+    const rectWinner = cards[winnerIndex].getBoundingClientRect();
+    const delta = center - (rectWinner.left + rectWinner.width / 2);
+
+    carousel.style.transition = 'transform 6.5s cubic-bezier(0.12,0.85,0.18,1)';
+    currentX += delta - deslocamento;
+    atualizarTransform();
+
+    carousel.addEventListener('transitionend', () => {
+      carousel.style.transition = 'none';
+
+      const totalLoopWidth = TOTAL_CARTAS * cardWidth;
+      currentX = currentX % totalLoopWidth;
+      if (currentX > 0) currentX -= totalLoopWidth;
+      atualizarTransform();
+
+      let finalWinnerIndex = 0;
+      let menorFinal = Infinity;
+      cards.forEach((card, i) => {
+        const rect = card.getBoundingClientRect();
+        const cardCenter = rect.left + rect.width / 2;
+        const dist = Math.abs(center - cardCenter);
+        if (dist < menorFinal) {
+          menorFinal = dist;
+          finalWinnerIndex = i;
+        }
+      });
+
+      const winner = cards[finalWinnerIndex];
+      winner.classList.add('winner');
+
+      setTimeout(() => {
+        winner.classList.add('revealed');
+        btnReset.classList.add('show');
+        isAnimating = false;
+      }, 800);
+
+    }, { once: true });
+  }
+
+  carousel.addEventListener('mousedown', onStart);
+  carousel.addEventListener('mousemove', onMove);
+  carousel.addEventListener('mouseup', onEnd);
+  carousel.addEventListener('mouseleave', onEnd);
+
+  carousel.addEventListener('touchstart', onStart);
+  carousel.addEventListener('touchmove', onMove);
+  carousel.addEventListener('touchend', onEnd);
+</script>
+
+</body>
+</html>
